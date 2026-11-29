@@ -1,0 +1,22 @@
+--- a/propeller/CMakeLists.txt
++++ b/propeller/CMakeLists.txt
+@@ -58,15 +58,12 @@
+ target_link_libraries(propeller_lib
+   # keep-sorted start
+-  LLVMDebugInfoDWARF
+-  LLVMSupport
++  LLVM
+   absl::base
++  absl::log
++  absl::log_internal_check_op
++  absl::statusor
+   propeller_protos
+   quipper_lib
+   quipper_protos
+   # keep-sorted end
+ )
+-foreach (tgt ${LLVM_TARGETS_TO_BUILD})
+-  foreach (tool AsmParser Desc Disassembler Info)
+-    target_link_libraries(propeller_lib LLVM${tgt}${tool})
+-  endforeach()
+-endforeach()

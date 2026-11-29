@@ -1,0 +1,9 @@
+--- a/propeller/program_cfg_builder.cc
++++ b/propeller/program_cfg_builder.cc
+@@ -103 +103,5 @@
+-        section_name, func_index, module_name, func_bb_addr_map.FuncGUID,
++        section_name, func_index, module_name,
++        []<typename BBAddrMapT>(const BBAddrMapT& map) -> uint64_t {
++          if constexpr (requires { map.FuncGUID; }) return map.FuncGUID;
++          else return 0;
++        }(func_bb_addr_map),

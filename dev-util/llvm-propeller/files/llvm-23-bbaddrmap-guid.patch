@@ -1,0 +1,10 @@
+--- a/propeller/binary_address_mapper.cc
++++ b/propeller/binary_address_mapper.cc
+@@ -738 +738,6 @@
+-        options_->write_function_guid() ? bb_addr_map_[func_index].FuncGUID : 0;
++        options_->write_function_guid()
++            ? []<typename BBAddrMapT>(const BBAddrMapT& map) -> uint64_t {
++                if constexpr (requires { map.FuncGUID; }) return map.FuncGUID;
++                else return 0;
++              }(bb_addr_map_[func_index])
++            : 0;
