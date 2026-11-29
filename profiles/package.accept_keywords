@@ -1,3 +1,6 @@
+app-portage/smartie **
+dev-util/llvm-propeller **
+dev-util/perf **
 sys-kernel/cachyos-mainline-kernel
 sys-kernel/scx **
 sys-kernel/scx-loader **
