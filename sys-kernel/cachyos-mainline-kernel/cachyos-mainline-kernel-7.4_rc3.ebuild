@@ -6,7 +6,7 @@ EAPI=8
 LLVM_COMPAT=( {22..23} )
 LLVM_OPTIONAL=1
 
-inherit kernel-build toolchain-funcs llvm-r2 optfeature
+inherit kernel-build llvm-r2 multiprocessing optfeature toolchain-funcs
 
 # Upstream linux-cachyos-rc release information.
 CACHYOS_MAJOR="7.4"
@@ -116,7 +116,6 @@ REQUIRED_USE="
 "
 
 RDEPEND="
-	!sys-kernel/cachyos-sources:${SLOT}
 	autofdo? ( dev-util/perf[libpfm] )
 "
 
@@ -129,7 +128,7 @@ BDEPEND="
 		')
 	)
 	llvm-lto-none? ( dev-util/pahole )
-	!llvm-lto-none? ( dev-util/pahole-cachyos )
+	!llvm-lto-none? ( =dev-util/pahole-9999-r0 )
 	propeller? ( dev-util/llvm-propeller )
 
 	rust? (
@@ -679,8 +678,8 @@ pkg_postinst() {
 
 	# Copy the staged, unstripped vmlinux into persistent PGO storage.
 	if use autofdo || use propeller; then
-		local staging_file="${ROOT%/}/usr/lib/${PN}/vmlinux-${PV}"
-		local profile_dir="${ROOT%/}/var/lib/kernel-pgo/${PN}-${CACHYOS_MAJOR}"
+		local staging_file="${ROOT%}/usr/lib/${PN}/vmlinux-${PV}"
+		local profile_dir="${ROOT%}/var/lib/kernel-pgo/${PN}-${CACHYOS_MAJOR}"
 		local persistent_vmlinux="${profile_dir}/vmlinux"
 
 		if [[ -s ${staging_file} ]]; then

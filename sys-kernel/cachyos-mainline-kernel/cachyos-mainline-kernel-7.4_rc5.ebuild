@@ -6,7 +6,7 @@ EAPI=8
 LLVM_COMPAT=( {22..23} )
 LLVM_OPTIONAL=1
 
-inherit kernel-build toolchain-funcs llvm-r2 optfeature
+inherit kernel-build llvm-r2 multiprocessing optfeature toolchain-funcs
 
 # Upstream linux-cachyos-rc release information.
 CACHYOS_MAJOR="7.4"
@@ -29,10 +29,9 @@ GENTOO_PATCHSET="linux-gentoo-patches-7.3.7"
 GENTOO_BAD_PATCHES=(
 	0003-Bluetooth-Check-key-sizes-only-when-Secure-Simple-Pa.patch
 	0009-sctp-do-not-free-a-new-asoc-peeled-off-while-sendmsg.patch
-	0010-sctp-do-not-free-a-new-asoc-peeled-off-while-sendmsg.patch
 )
 
-DESCRIPTION="CachyOS mainline Linux kernel with Gentoo patches (release candidate)"
+DESCRIPTION="CachyOS mainline (release candidate) Linux kernel with Gentoo patches"
 HOMEPAGE="https://github.com/CachyOS/linux-cachyos"
 
 SRC_URI="
@@ -118,7 +117,6 @@ REQUIRED_USE="
 "
 
 RDEPEND="
-	!sys-kernel/cachyos-sources:${SLOT}
 	autofdo? ( dev-util/perf[libpfm] )
 "
 
@@ -131,7 +129,7 @@ BDEPEND="
 		')
 	)
 	llvm-lto-none? ( dev-util/pahole )
-	!llvm-lto-none? ( dev-util/pahole-cachyos )
+	!llvm-lto-none? ( =dev-util/pahole-9999 )
 	propeller? ( dev-util/llvm-propeller )
 
 	rust? (
@@ -739,8 +737,8 @@ pkg_postinst() {
 
 	# Copy the staged, unstripped vmlinux into persistent PGO storage.
 	if use autofdo || use propeller; then
-		local staging_file="${ROOT%/}/usr/lib/${PN}/vmlinux-${PV}"
-		local profile_dir="${ROOT%/}/var/lib/kernel-pgo/${PN}-${CACHYOS_MAJOR}"
+		local staging_file="${ROOT%}/usr/lib/${PN}/vmlinux-${PV}"
+		local profile_dir="${ROOT%}/var/lib/kernel-pgo/${PN}-${CACHYOS_MAJOR}"
 		local persistent_vmlinux="${profile_dir}/vmlinux"
 
 		if [[ -s ${staging_file} ]]; then
@@ -767,7 +765,7 @@ pkg_postinst() {
 	fi
 
 	# Report only profile optimizations that were actually passed to Kbuild.
-	local pgo_status_file="${ROOT%/}/usr/lib/${PN}/pgo-profile-status-${PV}"
+	local pgo_status_file="${ROOT%}/usr/lib/${PN}/pgo-profile-status-${PV}"
 	local autofdo_used
 	local propeller_used
 
