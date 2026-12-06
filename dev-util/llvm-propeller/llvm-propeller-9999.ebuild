@@ -35,13 +35,13 @@ BDEPEND="
 
 DEPEND="
 	$(llvm_gen_dep '
-        llvm-core/clang:${LLVM_SLOT}
-    ')
+		llvm-core/clang:${LLVM_SLOT}
+	')
 	dev-cpp/abseil-cpp
 	dev-libs/protobuf
 	dev-libs/elfutils
 	dev-libs/openssl
-	sys-libs/zlib
+	virtual/zlib:=
 "
 
 RDEPEND="${DEPEND}"
