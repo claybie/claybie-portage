@@ -58,9 +58,10 @@ src_unpack() {
 src_prepare() {
 	cmake_src_prepare
 
-	eapply "${FILESDIR}/llvm-23-bbaddrmap-guid.patch"
-	eapply "${FILESDIR}/llvm-23-program-cfg-guid.patch"
-	eapply "${FILESDIR}/llvm-23-monolithic-link.patch"
+	eapply "${FILESDIR}/0001-llvm-23-bbaddrmap-guid.patch"
+	eapply "${FILESDIR}/0002-llvm-23-program-cfg-guid.patch"
+	eapply "${FILESDIR}/0003-llvm-23-monolithic-link.patch"
+	eapply "${FILESDIR}/0004-fix-densemap-initialization-llvm23.patch"
 
 	# Use the Gentoo system dependencies instead of upstream's
 	# nested dependency downloads and builds.

@@ -1,0 +1,13 @@
+From: Local Gentoo overlay
+Subject: [PATCH] Fix DenseMap initialization with LLVM 23
+
+LLVM 23 makes DenseMap's constructor explicit. Explicitly initialize the
+modinfo member so aggregate value-initialization of KernelModule remains
+well-formed.
+
+diff --git a/propeller/binary_content.h b/propeller/binary_content.h
+--- a/propeller/binary_content.h
++++ b/propeller/binary_content.h
+@@ -80 +80 @@
+-    llvm::DenseMap<llvm::StringRef, llvm::StringRef> modinfo;
++    llvm::DenseMap<llvm::StringRef, llvm::StringRef> modinfo{};
