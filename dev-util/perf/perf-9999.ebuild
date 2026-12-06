@@ -5,14 +5,13 @@ EAPI=8
 
 LLVM_COMPAT=( {22..23} )
 LLVM_OPTIONAL=1
-PYTHON_COMPAT=( python3_{13..14} python3_{13,14}t )
+PYTHON_COMPAT=( python3_{13,14} python3_{13,14}t )
 
-inherit bash-completion-r1 estack flag-o-matic git-r3 linux-info llvm-r2 toolchain-funcs python-single-r1
+inherit flag-o-matic git-r3 linux-info llvm-r2 shell-completion toolchain-funcs python-single-r1
 
 DESCRIPTION="Userland tools for Linux Performance Counters"
 HOMEPAGE="https://perfwiki.github.io/main/"
 
-EGIT_CLONE_TYPE=shallow
 EGIT_MIN_CLONE_TYPE=shallow
 EGIT_REPO_URI="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git"
 
@@ -51,7 +50,7 @@ RDEPEND="
 	bpf? (
 		dev-libs/libbpf
 		dev-util/bpftool
-		dev-util/pahole-cachyos
+		=dev-util/pahole-9999-r0
 		$(llvm_gen_dep '
 			llvm-core/clang:${LLVM_SLOT}=
 			llvm-core/llvm:${LLVM_SLOT}=
@@ -118,7 +117,7 @@ pkg_setup() {
 
 	if linux_chkconfig_present UNWINDER_ORC; then
 		if linux_chkconfig_present FRAME_POINTER; then
-			einfo "ORC unwinding is enabled. perf can collect kernel callchains using ORC; compiler frame pointers are also present but are not required for ORC-based kernel unwinding."
+			info "ORC unwinding is enabled. perf can collect kernel callchains using ORC; compiler frame pointers are also present but are not required for ORC-based kernel unwinding."
 		else
 			einfo "ORC unwinding is enabled. perf can collect kernel callchains without compiler frame pointers, avoiding their kernel-wide overhead."
 		fi
@@ -268,10 +267,10 @@ src_install() {
 		# for example ppc64.
 		[[ -f "${ED}"/usr/lib/libperf-gtk.so ]] && libdir="lib"
 
-        if [[ -f "${ED}"/usr/${libdir}/libperf-gtk.so ]]; then
-            mv "${ED}"/usr/${libdir}/libperf-gtk.so \
-                "${ED}"/usr/libexec/perf-core || die
-        fi
+		if [[ -f "${ED}"/usr/${libdir}/libperf-gtk.so ]]; then
+			mv "${ED}"/usr/${libdir}/libperf-gtk.so \
+				"${ED}"/usr/libexec/perf-core || die
+		fi
 
 	fi
 
