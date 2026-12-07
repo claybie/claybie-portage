@@ -134,6 +134,12 @@ pkg_setup() {
 src_prepare() {
 	default
 
+	local ffmpeg_vulkan="ffmpeg/libavutil/hwcontext_vulkan.c"
+	[[ $(grep -Fxc 'static const VulkanOptExtension optional_device_exts[] = {' "${ffmpeg_vulkan}") == 1 ]] ||
+		die "Upstream FFmpeg Vulkan extension list changed; update this ebuild"
+	sed -i '/^static const VulkanOptExtension optional_device_exts\[\] = {$/i #ifndef VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME\n#define VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME "VK_KHR_portability_subset"\n#endif\n' \
+		"${ffmpeg_vulkan}" || die
+
 	# Protonfixes downloads a prebuilt zenity-rs; enforce its published digest.
 	local protonfixes_make="protonfixes/Makefile"
 	[[ $(grep -Fc 'curl -L "https://github.com/QaidVoid/zenity-rs/releases/download/v$(ZENITY_RS_VER)/zenity-rs-$(TARGET_ARCH_unix)-linux" --output zenity-rs' "${protonfixes_make}") == 1 ]] ||
