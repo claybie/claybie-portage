@@ -3,14 +3,14 @@
 
 EAPI=8
 
-LLVM_COMPAT=( {22..23} )
+LLVM_COMPAT=( {22,23} )
 LLVM_OPTIONAL=1
 
 inherit kernel-build llvm-r2 multiprocessing optfeature toolchain-funcs
 
 # Upstream linux-cachyos-rc release information.
 CACHYOS_MAJOR="7.4"
-CACHYOS_RC="rc4"
+CACHYOS_RC="rc7"
 CACHYOS_TAGREL="1"
 
 MY_P="cachyos-${CACHYOS_MAJOR}-${CACHYOS_RC}-${CACHYOS_TAGREL}"
@@ -24,14 +24,12 @@ CACHYOS_CONFIG_PREFIX="linux-cachyos-rc-${CACHYOS_MAJOR}-${CACHYOS_RC}"
 
 # Latest Gentoo patchset.
 # This is applied on top of the CachyOS RC source.
-GENTOO_PATCHSET="linux-gentoo-patches-7.3.5_p1"
+GENTOO_PATCHSET="linux-gentoo-patches-7.3.8"
 
 GENTOO_BAD_PATCHES=(
-	0003-Bluetooth-Check-key-sizes-only-when-Secure-Simple-Pa.patch
-	0010-sctp-do-not-free-a-new-asoc-peeled-off-while-sendmsg.patch
 )
 
-DESCRIPTION="CachyOS mainline Linux kernel with Gentoo patches (release candidate)"
+DESCRIPTION="CachyOS mainline (release candidate) Linux kernel with Gentoo patches"
 HOMEPAGE="https://github.com/CachyOS/linux-cachyos"
 
 SRC_URI="
@@ -232,9 +230,6 @@ src_prepare() {
 		find "${WORKDIR}/${GENTOO_PATCHSET}" -type f -name '*.patch' -print0 | sort -z
 	)
 
-	# Fix the MAX96717 field_prep boolean argument for Clang ThinLTO.
-	eapply --fuzz=0 -- "${FILESDIR}/max96717-field-prep-boolean.patch" || die "Failed to apply MAX96717 field_prep fix."
-
 	# Apply the optional BORE scheduler patch.
 	# Without USE=bore, retain the upstream CachyOS RC scheduler.
 	if use bore; then
@@ -251,6 +246,15 @@ src_prepare() {
 
 	# Apply user patches.
 	eapply_user
+
+	# Account for Cachy's RC revisions
+	if [[ ${PV} == *_p* ]]; then
+		local patch_release="${PV##*_p}"
+		[[ ${patch_release} =~ ^[0-9]+$ ]] || die "Invalid patch release: ${patch_release}"
+		grep -qx "EXTRAVERSION = -${CACHYOS_RC}" Makefile ||
+			die "Unexpected kernel EXTRAVERSION"
+		sed -i "s/^EXTRAVERSION = -${CACHYOS_RC}\$/EXTRAVERSION = -${CACHYOS_RC}_p${patch_release}/" Makefile || die
+	fi
 
 	# Avoid incompatible Clang and LLD sample-profile arguments.
 	#if use autofdo; then
