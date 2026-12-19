@@ -9,8 +9,7 @@ inherit git-r3 multiprocessing python-single-r1
 DESCRIPTION="CachyOS Proton compatibility tool for Steam (native libraries version)"
 HOMEPAGE="https://github.com/CachyOS/proton-cachyos"
 EGIT_REPO_URI="https://github.com/CachyOS/proton-cachyos.git"
-EGIT_BRANCH="cachyos_11.0_20261014/main_native"
-EGIT_COMMIT="05ce581f7e85c953e4dd938dd3570d0f32907bfe"
+EGIT_COMMIT="cachyos-11.0-20261204-native"
 # The "../wine" submodule resolves to CachyOS/wine, which is not publicly
 # fetchable; the same commits are published as CachyOS/wine-cachyos.
 EGIT_SUBMODULES=( '*' '-wine' )
@@ -153,21 +152,32 @@ pkg_setup() {
 src_prepare() {
 	default
 
-	local piper_cmake="piper/CMakeLists.txt"
-	[[ $(grep -Fxc '    CMAKE_ARGS -DCMAKE_INSTALL_PREFIX:PATH=${PIPER_PHONEMIZE_DIR}' "${piper_cmake}") == 1 ]] ||
-		die "Upstream Piper phonemize configuration changed; update this ebuild"
-	sed -i '/^    CMAKE_ARGS -DCMAKE_INSTALL_PREFIX:PATH=${PIPER_PHONEMIZE_DIR}$/a\    CMAKE_ARGS -DONNXRUNTIME_DIR:PATH=${ONNXRUNTIME_DIR} -DCMAKE_INSTALL_LIBDIR:STRING=lib' \
-		"${piper_cmake}" || die
+	local ffmpeg_vulkan="ffmpeg/libavutil/hwcontext_vulkan.c"
+	[[ $(grep -Fxc 'static const VulkanOptExtension optional_device_exts[] = {' "${ffmpeg_vulkan}") == 1 ]] ||
+		die "Upstream FFmpeg Vulkan extension list changed; update this ebuild"
+	sed -i '/^static const VulkanOptExtension optional_device_exts\[\] = {$/i #ifndef VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME\n#define VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME "VK_KHR_portability_subset"\n#endif\n' \
+		"${ffmpeg_vulkan}" || die
+
+	# Piper phonemize is now built separately.
+	local phonemize_cmake="piper-phonemize/CMakeLists.txt"
+	[[ $(grep -Fxc '        CMAKE_ARGS -DCMAKE_POSITION_INDEPENDENT_CODE:BOOL=ON' "${phonemize_cmake}") == 1 ]] ||
+		die "Upstream Piper phonemize espeak configuration changed"
+	sed -i '/^        CMAKE_ARGS -DCMAKE_POSITION_INDEPENDENT_CODE:BOOL=ON$/a\        CMAKE_ARGS -DCMAKE_INSTALL_LIBDIR:STRING=lib' \
+		"${phonemize_cmake}" || die
+
+	# Native target triples differ from Proton's library directory names.
+	[[ $(grep -Fc '$(x86_64-unix_TARGET)' Makefile.in) == 5 ]] ||
+		die "Upstream Piper library layout changed; update this ebuild"
+	sed -i \
+		-e '/^$(OBJ)\/\.piper-phonemize-x86_64-post-build:/,/^$/s/$(x86_64-unix_TARGET)/$(x86_64-unix_LIBDIR)/g' \
+		-e '/^$(OBJ)\/\.piper-x86_64-post-build:/,/^$/s/$(x86_64-unix_TARGET)/$(x86_64-unix_LIBDIR)/g' \
+		Makefile.in || die
 
 	local protonfixes_make="protonfixes/Makefile"
 	[[ $(grep -Fc 'curl -L "https://github.com/QaidVoid/zenity-rs/releases/download/v$(ZENITY_RS_VER)/zenity-rs-$(TARGET_ARCH_unix)-linux" --output zenity-rs' "${protonfixes_make}") == 1 ]] ||
 		die "Upstream Protonfixes zenity download changed; update this ebuild"
 	sed -i '/curl -L "https:\/\/github.com\/QaidVoid\/zenity-rs\/releases\/download/s|curl -L |curl -fL |; /curl -fL "https:\/\/github.com\/QaidVoid\/zenity-rs\/releases\/download/s|$| \&\& \\\n\techo "$(ZENITY_RS_$(TARGET_ARCH_unix)_SHA256)  zenity-rs" \| sha256sum -c -|' \
 		"${protonfixes_make}" || die
-
-	[[ $(grep -Fxc '  "unlisted" "1"' toolmanifest_x86_64.vdf) == 1 ]] ||
-		die "Upstream tool manifest changed; update this ebuild"
-	sed -i '/^  "unlisted" "1"$/d' toolmanifest_x86_64.vdf || die
 
 	# glslang's SPIR-V builder uses uint32_t without including its definition.
 	local glslang_header="glslang/SPIRV/SpvBuilder.h"
@@ -255,11 +265,11 @@ src_prepare() {
 	local wine_transform="wine/dlls/winegstreamer/wg_transform.c"
 	[[ $(grep -Fxc 'static NTSTATUS copy_video_buffer(GstBuffer *buffer, GstVideoInfo *src_video_info,' "${wine_transform}") == 1 ]] ||
 		die "Upstream Wine GStreamer copy helper changed; update this ebuild"
-	[[ $(grep -Fxc '        GstVideoInfo *dst_video_info, struct wg_sample *sample, gsize *total_size, GstBuffer **ret_buffer)' "${wine_transform}") == 1 ]] ||
+	[[ $(grep -Fxc '        GstVideoInfo *dst_video_info, guint padding_bottom, enum wg_transform_edge_replication edge_replication,' "${wine_transform}") == 1 ]] ||
 		die "Upstream Wine GStreamer destination helper changed; update this ebuild"
 	sed -i \
 		-e 's/^static NTSTATUS copy_video_buffer(GstBuffer \*buffer, GstVideoInfo \*src_video_info,$/static NTSTATUS copy_video_buffer(GstBuffer *buffer, const GstVideoInfo *src_video_info,/' \
-		-e 's/^        GstVideoInfo \*dst_video_info, struct wg_sample \*sample, gsize \*total_size, GstBuffer \*\*ret_buffer)$/        const GstVideoInfo *dst_video_info, struct wg_sample *sample, gsize *total_size, GstBuffer **ret_buffer)/' \
+		-e 's/^        GstVideoInfo \*dst_video_info, guint padding_bottom, enum wg_transform_edge_replication edge_replication,$/        const GstVideoInfo *dst_video_info, guint padding_bottom, enum wg_transform_edge_replication edge_replication,/' \
 		"${wine_transform}" || die
 
 	[[ $(grep -Fxc '    struct cursor_font_fallback *fallback;' wine/dlls/winex11.drv/mouse.c) == 1 ]] ||
@@ -410,7 +420,7 @@ src_configure() {
 	cd "${WORKDIR}/build" || die
 	ROOTLESS_CONTAINER=0 "${S}/configure.sh" \
 		--container-engine=none \
-		--build-name=Proton-CachyOS-Native-11.0-20261014 || die
+		--build-name=Proton-CachyOS-Native-11.0-20261204 || die
 }
 
 src_compile() {
@@ -450,18 +460,18 @@ src_compile() {
 
 	emake -j1 J=1 SUBJOBS="${jobs}" \
 		"KALDI_i386_CMAKE_ARGS=-DBLAS_LIBRARIES=${blas} -DLAPACK_LIBRARIES=${blas}" \
-		"PIPER_x86_64_CMAKE_ARGS=-DONNXRUNTIME_DIR=${WORKDIR}/onnxruntime-linux-x64-${_onnxruntime_version}" \
+		"PIPER_PHONEMIZE_x86_64_CMAKE_ARGS=-DONNXRUNTIME_DIR=${WORKDIR}/onnxruntime-linux-x64-${_onnxruntime_version}" \
 		dist
 }
 
 src_install() {
-	local compatdir="/usr/share/steam/compatibilitytools.d/Proton-CachyOS-Native-11.0-20261014"
+	local compatdir="/usr/share/steam/compatibilitytools.d/Proton-CachyOS-Native-11.0-20261204"
 	dodir "${compatdir}"
 	cp -a "${WORKDIR}/build/dist/." "${ED}${compatdir}/" || die
 }
 
 pkg_postinst() {
-	elog "Proton-CachyOS-Native-11.0-20261014 has been added to Steam."
+	elog "Proton-CachyOS-Native-11.0-20261204 has been added to Steam."
 	elog "If you encounter problems with online games, or games using anti-cheat,"
 	elog "try switching to a SLR version of Proton."
 }
