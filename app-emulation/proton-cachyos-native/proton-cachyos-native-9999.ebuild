@@ -433,6 +433,17 @@ src_compile() {
 	emake -j1 J=1 SUBJOBS="${jobs}" \
 		"KALDI_i386_CMAKE_ARGS=-DBLAS_LIBRARIES=${blas} -DLAPACK_LIBRARIES=${blas}" \
 		dist
+
+	# fix misleading metadata
+	local revision build_epoch ignored
+	revision=$(git -C "${S}" rev-parse --short=12 HEAD) ||
+		die "Unable to identify development revision"
+	read -r build_epoch ignored < dist/version ||
+		die "Unable to read Proton version"
+	[[ ${build_epoch} =~ ^[0-9]+$ ]] ||
+		die "Unexpected Proton version timestamp"
+	printf '%s cachyos-native-dev-g%s\n' "${build_epoch}" "${revision}" > dist/version ||
+		die "Unable to write Proton version"
 }
 
 src_install() {
