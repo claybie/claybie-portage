@@ -3,32 +3,29 @@
 
 EAPI=8
 
-LLVM_COMPAT=( {22..23} )
+LLVM_COMPAT=( {22,23} )
 LLVM_OPTIONAL=1
 
 inherit kernel-build llvm-r2 multiprocessing optfeature toolchain-funcs
 
-# Upstream linux-cachyos-rc release information.
+# Upstream linux-cachyos release information.
 CACHYOS_MAJOR="7.4"
-CACHYOS_RC="rc6"
 CACHYOS_TAGREL="1"
 
-MY_P="cachyos-${CACHYOS_MAJOR}-${CACHYOS_RC}-${CACHYOS_TAGREL}"
+MY_P="cachyos-${CACHYOS_MAJOR}.0-${CACHYOS_TAGREL}"
 
 CACHYOS_SERIES="${CACHYOS_MAJOR}"
 CACHYOS_PATCH_URI="https://raw.githubusercontent.com/CachyOS/kernel-patches/master/${CACHYOS_SERIES}"
-CACHYOS_CONFIG_URI="https://raw.githubusercontent.com/CachyOS/linux-cachyos/master/linux-cachyos-rc"
+CACHYOS_CONFIG_URI="https://raw.githubusercontent.com/CachyOS/linux-cachyos/3dea0c3ce895717d8600e45df47149a2ccea2fc9/linux-cachyos-rc"
 
-CACHYOS_PATCH_PREFIX="cachyos-rc-${CACHYOS_MAJOR}-${CACHYOS_RC}"
-CACHYOS_CONFIG_PREFIX="linux-cachyos-rc-${CACHYOS_MAJOR}-${CACHYOS_RC}"
+CACHYOS_PATCH_PREFIX="cachyos-${CACHYOS_MAJOR}.0"
+CACHYOS_CONFIG_PREFIX="linux-cachyos-${CACHYOS_MAJOR}.0"
 
 # Latest Gentoo patchset.
 # This is applied on top of the CachyOS RC source.
-GENTOO_PATCHSET="linux-gentoo-patches-7.3.7"
+GENTOO_PATCHSET="linux-gentoo-patches-7.3.8"
 
 GENTOO_BAD_PATCHES=(
-	0003-Bluetooth-Check-key-sizes-only-when-Secure-Simple-Pa.patch
-	0009-sctp-do-not-free-a-new-asoc-peeled-off-while-sendmsg.patch
 )
 
 DESCRIPTION="CachyOS mainline (release candidate) Linux kernel with Gentoo patches"
@@ -129,7 +126,7 @@ BDEPEND="
 		')
 	)
 	llvm-lto-none? ( dev-util/pahole )
-	!llvm-lto-none? ( =dev-util/pahole-9999 )
+	!llvm-lto-none? ( =dev-util/pahole-9999-r0 )
 	propeller? ( dev-util/llvm-propeller )
 
 	rust? (
@@ -232,9 +229,6 @@ src_prepare() {
 		find "${WORKDIR}/${GENTOO_PATCHSET}" -type f -name '*.patch' -print0 | sort -z
 	)
 
-	# Fix the MAX96717 field_prep boolean argument for Clang ThinLTO.
-	eapply --fuzz=0 -- "${FILESDIR}/max96717-field-prep-boolean.patch" || die "Failed to apply MAX96717 field_prep fix."
-
 	# Apply the optional BORE scheduler patch.
 	# Without USE=bore, retain the upstream CachyOS RC scheduler.
 	if use bore; then
@@ -251,6 +245,15 @@ src_prepare() {
 
 	# Apply user patches.
 	eapply_user
+
+	# Account for Cachy's RC revisions
+	if [[ ${PV} == *_p* ]]; then
+		local patch_release="${PV##*_p}"
+		[[ ${patch_release} =~ ^[0-9]+$ ]] || die "Invalid patch release: ${patch_release}"
+		grep -qx "EXTRAVERSION = -${CACHYOS_RC}" Makefile ||
+			die "Unexpected kernel EXTRAVERSION"
+		sed -i "s/^EXTRAVERSION = -${CACHYOS_RC}\$/EXTRAVERSION = -${CACHYOS_RC}_p${patch_release}/" Makefile || die
+	fi
 
 	# Avoid incompatible Clang and LLD sample-profile arguments.
 	#if use autofdo; then
