@@ -16,7 +16,7 @@ EGIT_MIN_CLONE_TYPE="single+tags"
 
 inherit git-r3 systemd zig
 
-DESCRIPTION="System daemon designed to automatically optimize your Linux gaming experience."
+DESCRIPTION="System daemon designed to automatically optimize your Linux gaming experience"
 HOMEPAGE="https://github.com/PikaOS-Linux/falcond"
 _profiles_commit="2c521cbe01a3fb092ef3ddf61b111a600ef9f673"
 SRC_URI="
