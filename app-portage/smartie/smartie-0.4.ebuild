@@ -15,20 +15,20 @@ CRATES="
 	errno@0.3.15
 	fastrand@2.5.0
 	generic-array@0.14.7
-	getrandom@0.4.3
+	getrandom@0.4.4
 	itoa@1.0.19
-	libc@0.2.191
+	libc@0.2.192
 	linux-raw-sys@0.12.1
-	memchr@2.8.3
+	memchr@2.8.4
 	once_cell@1.21.4
 	proc-macro2@1.0.107
 	quote@1.0.47
-	r-efi@6.0.0
+	r-efi@7.2.0
 	rustix@1.1.6
-	serde@1.0.229
-	serde_core@1.0.229
-	serde_derive@1.0.229
-	serde_json@1.0.154
+	serde@1.0.230
+	serde_core@1.0.230
+	serde_derive@1.0.230
+	serde_json@1.0.157
 	sha1@0.10.7
 	shell-words@1.1.1
 	syn@3.0.10
@@ -50,7 +50,11 @@ SRC_URI="
 	${CARGO_CRATE_URIS}
 "
 
-LICENSE="GPL-2 MIT Unicode-3.0"
+LICENSE="GPL-2"
+
+# Dependent crate licenses
+LICENSE+="MIT Unicode-3.0"
+
 SLOT="0"
 KEYWORDS="~amd64"
 RESTRICT="test"
