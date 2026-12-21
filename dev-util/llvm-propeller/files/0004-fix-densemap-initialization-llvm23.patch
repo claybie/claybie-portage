@@ -1,4 +1,4 @@
-From: Local Gentoo overlay
+From: claybie 
 Subject: [PATCH] Fix DenseMap initialization with LLVM 23
 
 LLVM 23 makes DenseMap's constructor explicit. Explicitly initialize the

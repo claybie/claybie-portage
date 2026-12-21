@@ -1,0 +1,86 @@
+From: claybie 
+Subject: [PATCH] Fix explicit DenseMap initialization with LLVM 23
+
+LLVM 23 makes DenseMap and SmallDenseMap constructors explicit. Initialize
+statistics maps directly, use explicit temporaries for map resets, and avoid
+empty-brace arguments that attempt implicit construction.
+
+diff --git a/propeller/clone_applicator.cc b/propeller/clone_applicator.cc
+--- a/propeller/clone_applicator.cc
++++ b/propeller/clone_applicator.cc
+@@ -267,8 +267,7 @@ CloneApplicatorStats ApplyClonings(
+     auto compute_optimal_layout_info = [&]() {
+       std::unique_ptr<ControlFlowGraph> clone_cfg = cfg_builder.Clone().Build();
+       SectionLayoutInfo code_layout_result =
+-          CodeLayout(code_layout_params, {clone_cfg.get()},
+-                     /*initial_chains=*/{})
++          CodeLayout(code_layout_params, {clone_cfg.get()})
+               .GenerateLayout();
+       CHECK_EQ(code_layout_result.layouts_by_function_index.size(), 1);
+       return code_layout_result.layouts_by_function_index.begin()->second;
+diff --git a/propeller/code_layout.h b/propeller/code_layout.h
+--- a/propeller/code_layout.h
++++ b/propeller/code_layout.h
+@@ -57,7 +57,9 @@ class CodeLayout {
+   CodeLayout(const PropellerCodeLayoutParameters& code_layout_params,
+              const std::vector<const ControlFlowGraph*>& cfgs,
+              llvm::DenseMap<int, std::vector<FunctionLayoutInfo::BbChain>>
+-                 initial_chains = {})
++                 initial_chains =
++                     llvm::DenseMap<int,
++                                    std::vector<FunctionLayoutInfo::BbChain>>())
+       : code_layout_scorer_(code_layout_params),
+         cfgs_(cfgs),
+         initial_chains_(std::move(initial_chains)) {}
+diff --git a/propeller/node_chain_builder.cc b/propeller/node_chain_builder.cc
+--- a/propeller/node_chain_builder.cc
++++ b/propeller/node_chain_builder.cc
+@@ -359,8 +359,10 @@ std::vector<std::unique_ptr<NodeChain>> NodeChainBuilder::BuildChains() {
+   for (auto& [unused, chain] : chains_) {
+     // Inter-chain edge maps are only used while building chains; release any
+     // heap-allocated buckets before returning.
+-    chain->mutable_inter_chain_out_edges() = {};
+-    chain->mutable_inter_chain_in_edges() = {};
++    chain->mutable_inter_chain_out_edges() =
++        llvm::SmallDenseMap<NodeChain*, std::vector<const CFGEdge*>, 8>();
++    chain->mutable_inter_chain_in_edges() =
++        llvm::SmallDenseSet<NodeChain*, 8>();
+     chains.push_back(std::move(chain));
+   }
+   chains_.clear();
+diff --git a/propeller/path_clone_evaluator.cc b/propeller/path_clone_evaluator.cc
+--- a/propeller/path_clone_evaluator.cc
++++ b/propeller/path_clone_evaluator.cc
+@@ -416,8 +416,7 @@ absl::flat_hash_map<int, std::vector<EvaluatedPathCloning>> EvaluateAllClonings(
+     const ControlFlowGraph* cfg = program_cfg->GetCfgByIndex(function_index);
+     CHECK_NE(cfg, nullptr);
+     FunctionLayoutInfo fast_response_original_optimal_layout_info =
+-        CodeLayout(code_layout_params, {cfg},
+-                   /*initial_chains=*/{})
++        CodeLayout(code_layout_params, {cfg})
+             .GenerateLayout()
+             .layouts_by_function_index.begin()
+             ->second;
+diff --git a/propeller/propeller_statistics.h b/propeller/propeller_statistics.h
+--- a/propeller/propeller_statistics.h
++++ b/propeller/propeller_statistics.h
+@@ -36,7 +36,7 @@ struct PropellerStats {
+     // Number of assemblies applied by NodeChainBuilder separated by
+     // merge_order. These are the assemblies with which
+     // NodeChainBuilder::MergeChains(assembly) has been called.
+-    llvm::DenseMap<ChainMergeOrder, int> n_assemblies_by_merge_order;
++    llvm::DenseMap<ChainMergeOrder, int> n_assemblies_by_merge_order{};
+     // Number of initial single-node chains.
+     int n_single_node_chains = 0;
+     // Number of initial multi-node chains.
+@@ -114,8 +114,8 @@ struct CfgStats {
+     uint64_t cfgs_created = 0;
+     // Number of CFGs which have hot landing pads.
+     int cfgs_with_hot_landing_pads = 0;
+     uint64_t nodes_created = 0;
+-    llvm::DenseMap<CFGEdgeKind, int64_t> edges_created_by_kind;
+-    llvm::DenseMap<CFGEdgeKind, int64_t> total_edge_weight_by_kind;
++    llvm::DenseMap<CFGEdgeKind, int64_t> edges_created_by_kind{};
++    llvm::DenseMap<CFGEdgeKind, int64_t> total_edge_weight_by_kind{};
+     int hot_basic_blocks = 0;
+     int hot_empty_basic_blocks = 0;
