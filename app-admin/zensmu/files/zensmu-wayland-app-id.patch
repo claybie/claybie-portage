@@ -1,0 +1,9 @@
+--- a/crates/zensmu-gui/src/main.rs
++++ b/crates/zensmu-gui/src/main.rs
+@@ -8,5 +8,6 @@
+     let options = eframe::NativeOptions {
+         viewport: egui::ViewportBuilder::default()
++            .with_app_id("zensmu-gui")
+             .with_title("zensmu — AMD Ryzen SMU Control & Telemetry")
+             .with_inner_size([1380.0, 860.0])
+             .with_min_inner_size([760.0, 520.0]),
